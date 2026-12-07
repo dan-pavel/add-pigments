@@ -42,7 +42,8 @@ Open the RGB image, then **File > Scripts > Add Pigments**. In the window:
 
 - **Pigments**, in printing order: the first layer at the top; move them with ▲ ▼, remove with ×, add with
   **+ Add pigment** (a new pigment is added above the paper). Enter a name and the scanned RGB values for
-  each, or click the color square to pick a color.
+  each, or click the color square to pick a color. **Reset to CMYK** brings back Photoshop's standard
+  CMYK (U.S. Web Coated (SWOP) v2 solids: Black, Yellow, Magenta, Cyan) and white paper.
 - **Use** decides between mixtures that give the same color:
   - *Only where needed*: the pigment is used only for colors the others cannot make (typical for an extra
     pigment such as a bright red);

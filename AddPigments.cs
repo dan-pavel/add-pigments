@@ -54,11 +54,19 @@ namespace AddPigments
         public static Settings Defaults()
         {
             Settings s = new Settings();
-            s.Inks.Add(new Ink("Black", 45, 45, 45, 1));
-            s.Inks.Add(new Ink("Yellow", 250, 215, 0, 1));
-            s.Inks.Add(new Ink("Magenta", 215, 30, 120, 1));
-            s.Inks.Add(new Ink("Cyan", 0, 150, 215, 1));
+            s.Inks.AddRange(StandardCmyk());
             return s;
+        }
+
+        // CMYK-ul standard din Photoshop (U.S. Web Coated (SWOP) v2), culorile pline in sRGB; ordinea K, Y, M, C
+        public static List<Ink> StandardCmyk()
+        {
+            List<Ink> l = new List<Ink>();
+            l.Add(new Ink("Black", 35, 31, 32, 1));
+            l.Add(new Ink("Yellow", 255, 242, 0, 1));
+            l.Add(new Ink("Magenta", 236, 0, 140, 1));
+            l.Add(new Ink("Cyan", 0, 174, 239, 1));
+            return l;
         }
 
         public static Settings Load()
@@ -807,7 +815,7 @@ namespace AddPigments
         readonly ComboBox gcr;
         readonly Label fromL, fromL2;
         readonly Label status;
-        readonly Button create, cancel, add;
+        readonly Button create, cancel, add, reset;
         readonly string imagePath, docName;
         readonly int spotGain;              // "Spot: Dot Gain N%" citit de script din Color Settings (-1 = necunoscut)
         bool psModel = true;
@@ -833,11 +841,18 @@ namespace AddPigments
             B(head, 14, 12, 640, 36);
             Controls.Add(head);
 
-            Label cols = new Label();
-            cols.Text = "               Name                            R           G           B           Use";
-            cols.ForeColor = SystemColors.GrayText;
-            B(cols, 14, 50, 612, 18);
-            Controls.Add(cols);
+            // capetele coloanelor, fiecare centrat deasupra coloanei lui (lista incepe la 14 + chenarul de 1)
+            string[] colNames = { "Name", "R", "G", "B", "Use" };
+            int[] colX = { 38, 194, 256, 318, 382 }, colW = { 150, 58, 58, 58, 140 };
+            for (int i = 0; i < colNames.Length; i++)
+            {
+                Label c = new Label();
+                c.Text = colNames[i];
+                c.TextAlign = ContentAlignment.MiddleCenter;
+                c.ForeColor = SystemColors.GrayText;
+                B(c, 15 + colX[i], 50, colW[i], 18);
+                Controls.Add(c);
+            }
 
             list = new Panel();
             B(list, 14, 70, 640, 280);
@@ -850,6 +865,12 @@ namespace AddPigments
             B(add, 14, 358, 110, 30);
             OnPress(add, delegate { AddRow(new Ink("New pigment", 220, 40, 40, 0)); Relayout(); });
             Controls.Add(add);
+
+            reset = new Button();
+            reset.Text = "Reset to CMYK";
+            B(reset, 130, 358, 120, 30);
+            OnPress(reset, delegate { if (reset.Enabled) ResetLayers(); });
+            Controls.Add(reset);
 
             // hartia: tot un rand in lista, mereu ultimul, fara sageti si fara stergere
             paper = new Row();
@@ -984,6 +1005,21 @@ namespace AddPigments
             b.Click += delegate { if (Environment.TickCount - pressed > 500) act(); };
         }
 
+        // straturile inapoi la CMYK-ul standard din Photoshop, hartia alba; restul setarilor raman
+        void ResetLayers()
+        {
+            foreach (Row r in rows)
+            {
+                list.Controls.Remove(r.Swatch); list.Controls.Remove(r.Name); list.Controls.Remove(r.R);
+                list.Controls.Remove(r.G); list.Controls.Remove(r.B); list.Controls.Remove(r.Use); list.Controls.Remove(r.Del); list.Controls.Remove(r.Up); list.Controls.Remove(r.Down);
+            }
+            rows.Clear();
+            list.AutoScrollPosition = new Point(0, 0);
+            foreach (Ink k in Settings.StandardCmyk()) AddRow(k);
+            pr.Value = 255; pg.Value = 255; pb.Value = 255;
+            Relayout();
+        }
+
         void MoveRow(Row r, int dir)
         {
             int i = rows.IndexOf(r), j = i + dir;
@@ -1042,7 +1078,7 @@ namespace AddPigments
         {
             Settings s = Current();
             s.Save();
-            create.Enabled = false; add.Enabled = false; list.Enabled = false; gcr.Enabled = false;
+            create.Enabled = false; add.Enabled = false; reset.Enabled = false; list.Enabled = false; gcr.Enabled = false;
             Thread t = new Thread(delegate()
             {
                 try
@@ -1066,7 +1102,7 @@ namespace AddPigments
                     BeginInvoke((MethodInvoker)delegate
                     {
                         status.Text = "Error: " + e.Message;
-                        create.Enabled = true; add.Enabled = true; list.Enabled = true; gcr.Enabled = true;
+                        create.Enabled = true; add.Enabled = true; reset.Enabled = true; list.Enabled = true; gcr.Enabled = true;
                     });
                 }
             });
